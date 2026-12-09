@@ -5,7 +5,7 @@ const { lazyAss: la } = require('lazy-ass')
 const is = require('check-more-types')
 const execa = require('execa')
 const waitOn = require('wait-on')
-const kill = require('tree-kill')
+const kill = require('felltree')
 const debug = require('debug')('start-server-and-test')
 
 /**
@@ -62,28 +62,7 @@ function waitAndRun({ start, url, runFn, namedArguments }) {
         kill(server.pid, 'SIGINT', (err) =>
           err ? reject(err) : resolve(),
         ),
-      ).catch((err) => {
-        const message = `${err?.message || ''}\n${err?.stdout || ''}\n${err?.stderr || ''}`
-
-        const alreadyExited =
-          // Unix system returns ESRCH when the process is already gone
-          err?.code === 'ESRCH' ||
-          // Windows: "ERROR: The process "<pid>" not found."
-          /ERROR:\s*The process\s+.+\s+not found\./i.test(message) ||
-          // Windows: "Reason: There is no running instance of the task."
-          /Reason:\s*There is no running instance of the task\./i.test(
-            message,
-          ) ||
-          // Windows: "FEHLER: Der Prozess "<pid>" wurde nicht gefunden."
-          /FEHLER:\s*Der Prozess\s+.+\s+wurde nicht gefunden\./i.test(
-            message,
-          )
-
-        if (!alreadyExited) {
-          throw err
-        }
-        debug('process already exited')
-      })
+      )
     }
   }
 

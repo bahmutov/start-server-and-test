@@ -9,7 +9,7 @@ describe('start-server-and-test', () => {
   })
 
   // Tests the case where the server process exits on its own before stopServer() is called.
-  // On Unix tree-kill returns ESRCH; on Windows taskkill returns an error with a message indicating the process was not found.
+  // felltree counts a process that already exited as stopped, on Unix and on Windows.
   // This should NOT cause startAndTest to reject.
   it('resolves when the server exits before stopServer() is called', function () {
     this.timeout(20000)
