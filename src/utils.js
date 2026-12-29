@@ -23,13 +23,20 @@ const namedArguments = {
  * the beginning and end of an argument.
  */
 const crossArguments = (cliArguments) => {
-  const args = arg(namedArguments, {
-    permissive: true,
-    argv: cliArguments,
-  })
-  debug('initial parsed arguments %o', args)
-  // all other arguments
-  const cliArgs = args._
+  // arg splits a short flag such as -c-0 before it can be told the flag is
+  // unknown, which turns `http-server -c-0 --silent` into `http-server -c --
+  // -0 --silent`. Only this tool's own flags are given to arg. A quoted
+  // command is joined as written (#365).
+  const ownFlags = new Set(Object.keys(namedArguments))
+  const cliArgs = []
+  for (let i = 0; i < cliArguments.length; i++) {
+    if (ownFlags.has(cliArguments[i]) && i + 1 < cliArguments.length) {
+      i += 1
+      continue
+    }
+    cliArgs.push(cliArguments[i])
+  }
+  debug('initial parsed arguments %o', cliArgs)
 
   let concatModeChar = false
   const indicationChars = ["'", '"', '`']

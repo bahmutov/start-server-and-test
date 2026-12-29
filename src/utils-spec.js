@@ -57,6 +57,17 @@ describe('utils', () => {
         ])
       })
     })
+    it('keeps flags inside a quoted command', () => {
+      expect(
+        crossArguments([
+          'start',
+          '8080',
+          '"http-server',
+          '-c-0',
+          '--silent"',
+        ]),
+      ).to.deep.equal(['start', '8080', 'http-server -c-0 --silent'])
+    })
     it(`ignores end chars that are != the startChar of an argument`, () => {
       expect(
         crossArguments([
