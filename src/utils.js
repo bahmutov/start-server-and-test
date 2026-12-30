@@ -29,12 +29,26 @@ const crossArguments = (cliArguments) => {
   // command is joined as written (#365).
   const ownFlags = new Set(Object.keys(namedArguments))
   const cliArgs = []
+  let stopParsingFlags = false
   for (let i = 0; i < cliArguments.length; i++) {
-    if (ownFlags.has(cliArguments[i]) && i + 1 < cliArguments.length) {
+    const token = cliArguments[i]
+    if (stopParsingFlags) {
+      cliArgs.push(token)
+      continue
+    }
+    if (token === '--') {
+      stopParsingFlags = true
+      continue
+    }
+    const eqIndex = token.indexOf('=')
+    if (eqIndex !== -1 && ownFlags.has(token.slice(0, eqIndex))) {
+      continue
+    }
+    if (ownFlags.has(token) && i + 1 < cliArguments.length) {
       i += 1
       continue
     }
-    cliArgs.push(cliArguments[i])
+    cliArgs.push(token)
   }
   debug('initial parsed arguments %o', cliArgs)
 
