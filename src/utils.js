@@ -17,58 +17,54 @@ const namedArguments = {
   '--proxy-pass': '--proxy-password',
 }
 
+const indicationChars = ["'", '"', '`']
+
+const groupQuotedArguments = (cliArguments) => {
+  let quote = false
+  const grouped = []
+  for (const argument of cliArguments) {
+    if (quote) {
+      grouped[grouped.length - 1] += ' ' + argument
+      if (argument.endsWith(quote)) {
+        quote = false
+      }
+    } else {
+      grouped.push(argument)
+      if (
+        indicationChars.includes(argument[0]) &&
+        (argument.length === 1 || !argument.endsWith(argument[0]))
+      ) {
+        quote = argument[0]
+      }
+    }
+  }
+  return grouped
+}
+
 /**
- * Returns new array of command line arguments
- * where leading and trailing " and ' are indicating
- * the beginning and end of an argument.
+ * Combines arguments wrapped in matching quotes before parsing options.
  */
 const crossArguments = (cliArguments) => {
   const args = arg(namedArguments, {
     permissive: true,
-    argv: cliArguments,
+    argv: groupQuotedArguments(cliArguments),
   })
   debug('initial parsed arguments %o', args)
-  // all other arguments
-  const cliArgs = args._
-
-  let concatModeChar = false
-  const indicationChars = ["'", '"', '`']
-  const combinedArgs = []
-  for (let i = 0; i < cliArgs.length; i++) {
-    let arg = cliArgs[i]
-    if (
-      !concatModeChar &&
-      indicationChars.some((char) => cliArgs[i].startsWith(char))
-    ) {
-      arg = arg.slice(1)
+  return args._.map((argument) => {
+    const quote = argument[0]
+    if (!indicationChars.includes(quote)) {
+      return argument
     }
-    if (concatModeChar && cliArgs[i].endsWith(concatModeChar)) {
-      arg = arg.slice(0, -1)
-    }
-
-    if (concatModeChar && combinedArgs.length) {
-      combinedArgs[combinedArgs.length - 1] += ' ' + arg
-    } else {
-      combinedArgs.push(arg)
-    }
-
-    if (
-      !concatModeChar &&
-      indicationChars.some((char) => cliArgs[i].startsWith(char))
-    ) {
-      concatModeChar = cliArgs[i][0]
-    }
-    if (concatModeChar && cliArgs[i].endsWith(concatModeChar)) {
-      concatModeChar = false
-    }
-  }
-  return combinedArgs
+    const end =
+      argument.length > 1 && argument.endsWith(quote) ? -1 : undefined
+    return argument.slice(1, end)
+  })
 }
 
 const getNamedArguments = (cliArgs) => {
   const args = arg(namedArguments, {
     permissive: true,
-    argv: cliArgs,
+    argv: groupQuotedArguments(cliArgs),
   })
   debug('initial parsed arguments %o', args)
   return {

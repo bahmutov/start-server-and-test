@@ -60,6 +60,8 @@ In addition to using npm script names, you can pass entire commands (surround th
 start-server-and-test "http-server -c-1 --silent" 8000 "./node_modules/.bin/cypress run --record"
 ```
 
+Options inside quoted commands are passed to those commands, not parsed as options for `start-server-and-test`.
+
 Because `npm` scripts execute with `./node_modules/.bin` in the `$PATH`, you can mix global and locally installed tools when using commands inside `package.json` file. For example, if you want to run a single spec file:
 
 ```json

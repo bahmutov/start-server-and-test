@@ -56,7 +56,63 @@ describe('utils', () => {
           `test argu${char}ment --option`,
         ])
       })
+      it(`preserves flags and values within ${char} quotes`, () => {
+        const cli = [
+          '--expect',
+          '403',
+          `${char}server`,
+          '-abc',
+          '--expect',
+          '500',
+          '--',
+          `--proxy-host=localhost${char}`,
+          '8080',
+          `${char}echo done${char}`,
+        ]
+        expect(crossArguments(cli)).to.deep.equal([
+          'server -abc --expect 500 -- --proxy-host=localhost',
+          '8080',
+          'echo done',
+        ])
+        expect(utils.getNamedArguments(cli).expect).to.equal(403)
+        expect(utils.getNamedArguments(cli).proxyHost).to.equal(
+          undefined,
+        )
+      })
+      it(`handles empty and single-token ${char} quotes`, () => {
+        expect(
+          crossArguments([`${char}${char}`, `${char}hello${char}`]),
+        ).to.deep.equal(['', 'hello'])
+      })
+      it(`preserves other quotes and empty arguments within ${char} quotes`, () => {
+        const inner = char === "'" ? '"' : "'"
+        expect(
+          crossArguments([
+            `${char}command`,
+            '--pattern',
+            `${inner}two`,
+            `words${inner}`,
+            '',
+            char,
+          ]),
+        ).to.deep.equal([
+          `command --pattern ${inner}two words${inner}  `,
+        ])
+      })
     })
+
+    it('keeps flags inside a quoted command', () => {
+      expect(
+        crossArguments([
+          'start',
+          '8080',
+          '"http-server',
+          '-c-0',
+          '--silent"',
+        ]),
+      ).to.deep.equal(['start', '8080', 'http-server -c-0 --silent'])
+    })
+
     it(`ignores end chars that are != the startChar of an argument`, () => {
       expect(
         crossArguments([
@@ -93,6 +149,48 @@ describe('utils', () => {
       )
       const parsed = utils.getArguments(utils.crossArguments(cli))
       la(parsed.services.length === 1, 'single service', parsed)
+    })
+
+    it('honors the -- option terminator', () => {
+      const cli = ['--', 'start', ':9000', 'test']
+      expect(utils.crossArguments(cli)).to.deep.equal([
+        'start',
+        ':9000',
+        'test',
+      ])
+      const parsed = utils.getArguments(utils.crossArguments(cli))
+      la(parsed.services.length === 1, 'single service', parsed)
+
+      expect(
+        utils.crossArguments([
+          '--',
+          '--expect',
+          '403',
+          'start',
+          ':9000',
+          'test',
+        ]),
+      ).to.deep.equal(['--expect', '403', 'start', ':9000', 'test'])
+    })
+
+    it('strips inline named options', () => {
+      const cli = ['--expect=403', 'start', ':9000', 'test']
+      expect(utils.crossArguments(cli)).to.deep.equal([
+        'start',
+        ':9000',
+        'test',
+      ])
+      const parsed = utils.getArguments(utils.crossArguments(cli))
+      la(parsed.services.length === 1, 'single service', parsed)
+
+      expect(
+        utils.crossArguments([
+          '--proxy-password=secret',
+          'start',
+          ':9000',
+          'test',
+        ]),
+      ).to.deep.equal(['start', ':9000', 'test'])
     })
   })
 
