@@ -150,6 +150,48 @@ describe('utils', () => {
       const parsed = utils.getArguments(utils.crossArguments(cli))
       la(parsed.services.length === 1, 'single service', parsed)
     })
+
+    it('honors the -- option terminator', () => {
+      const cli = ['--', 'start', ':9000', 'test']
+      expect(utils.crossArguments(cli)).to.deep.equal([
+        'start',
+        ':9000',
+        'test',
+      ])
+      const parsed = utils.getArguments(utils.crossArguments(cli))
+      la(parsed.services.length === 1, 'single service', parsed)
+
+      expect(
+        utils.crossArguments([
+          '--',
+          '--expect',
+          '403',
+          'start',
+          ':9000',
+          'test',
+        ]),
+      ).to.deep.equal(['--expect', '403', 'start', ':9000', 'test'])
+    })
+
+    it('strips inline named options', () => {
+      const cli = ['--expect=403', 'start', ':9000', 'test']
+      expect(utils.crossArguments(cli)).to.deep.equal([
+        'start',
+        ':9000',
+        'test',
+      ])
+      const parsed = utils.getArguments(utils.crossArguments(cli))
+      la(parsed.services.length === 1, 'single service', parsed)
+
+      expect(
+        utils.crossArguments([
+          '--proxy-password=secret',
+          'start',
+          ':9000',
+          'test',
+        ]),
+      ).to.deep.equal(['start', ':9000', 'test'])
+    })
   })
 
   context('getNamedArguments', () => {
