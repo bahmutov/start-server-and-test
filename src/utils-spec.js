@@ -355,6 +355,66 @@ describe('utils', () => {
       })
     })
 
+    it('accepts a scheme-less local URL without a start or test command', () => {
+      expect(getArguments(['localhost:3000'])).to.deep.equal({
+        services: [
+          { start: 'npm run start', url: ['http://localhost:3000'] },
+        ],
+        test: 'npm run test',
+      })
+    })
+
+    it('accepts local URLs in either two-argument form', () => {
+      expect(
+        getArguments([
+          '0.0.0.0:3000/ready|localhost:3001',
+          'test:ci',
+        ]),
+      ).to.deep.equal({
+        services: [
+          {
+            start: 'npm run start',
+            url: [
+              'http://0.0.0.0:3000/ready',
+              'http://localhost:3001',
+            ],
+          },
+        ],
+        test: 'test:ci',
+      })
+      expect(
+        getArguments(['serve:dev', 'localhost:3000']),
+      ).to.deep.equal({
+        services: [
+          { start: 'serve:dev', url: ['http://localhost:3000'] },
+        ],
+        test: 'npm run test',
+      })
+    })
+
+    it('does not treat commands beginning with localhost as local URLs', () => {
+      for (const command of ['localhost-check', 'localhost:check']) {
+        expect(getArguments([':3000', command]).test).to.equal(
+          command,
+        )
+      }
+    })
+
+    it('keeps local-host names as commands next to an explicit URL or port', () => {
+      expect(getArguments([':3000', 'localhost'])).to.deep.equal({
+        services: [
+          { start: 'npm run start', url: ['http://127.0.0.1:3000'] },
+        ],
+        test: 'localhost',
+      })
+      expect(getArguments(['localhost', ':3000'])).to.deep.equal({
+        services: [
+          { start: 'localhost', url: ['http://127.0.0.1:3000'] },
+        ],
+        test: 'npm run test',
+      })
+    })
+
     it('understands single :port', () => {
       expect(getArguments([':3000'])).to.deep.equal({
         services: [

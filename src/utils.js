@@ -98,13 +98,18 @@ const getArguments = (cliArgs) => {
     // "start": "http://localhost:8080"
     service.url = normalizeUrl(cliArgs[0])
   } else if (cliArgs.length === 2) {
-    if (isUrlOrPort(cliArgs[0])) {
+    // Prefer the explicit resource if the other argument could also be a
+    // bare host. For example, in ":3000 localhost", localhost is the command.
+    const allowBareHosts = !cliArgs.some((arg) =>
+      isUrlOrPort(arg, false),
+    )
+    if (isUrlOrPort(cliArgs[0], allowBareHosts)) {
       // passed port and custom test command
       // like ":8080 test-ci"
       service.url = normalizeUrl(cliArgs[0])
       test = cliArgs[1]
     }
-    if (isUrlOrPort(cliArgs[1])) {
+    if (isUrlOrPort(cliArgs[1], allowBareHosts)) {
       // passed start command and url/port
       // like "start-server 8080"
       service.start = cliArgs[0]
@@ -175,7 +180,9 @@ const isPackageScriptName = (command) => {
 
 const isWaitOnUrl = (s) => /^https?-(?:get|head|options)/.test(s)
 
-const isUrlOrPort = (input) => {
+const localHosts = ['localhost', '127.0.0.1', '0.0.0.0']
+
+const isUrlOrPort = (input, allowBareHosts = true) => {
   const str = is.string(input) ? input.split('|') : [input]
 
   return str.every((s) => {
@@ -193,6 +200,17 @@ const isUrlOrPort = (input) => {
     }
     if (!is.string(s)) {
       return false
+    }
+    // A local resource may omit the scheme even in the abbreviated CLI forms.
+    // Match the full authority so script names like "localhost:test" remain commands.
+    const local =
+      allowBareHosts && /^([^:/?#]+)(?::(\d+))?(?:[/?#]|$)/.exec(s)
+    if (
+      local &&
+      localHosts.includes(local[1]) &&
+      (!local[2] || is.port(Number(local[2])))
+    ) {
+      return true
     }
     if (s[0] === ':') {
       const withoutColon = s.substr(1)
@@ -227,11 +245,7 @@ const normalizeUrl = (input) => {
       return s
     }
 
-    if (
-      s.startsWith('localhost') ||
-      s.startsWith('127.0.0.1') ||
-      s.startsWith('0.0.0.0')
-    ) {
+    if (localHosts.some((host) => s.startsWith(host))) {
       return `http://${s}`
     }
 
